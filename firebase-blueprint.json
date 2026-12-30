@@ -1,0 +1,846 @@
+{
+  "entities": {
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Годишна рекламна или маркетингова кампания на Landmark Creek Hotel & Wellness.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "description": "Идентификатор на работното пространство на хотела.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "description": "Видимост на кампанията за екипа.",
+          "enum": ["team", "private"]
+        },
+        "month": {
+          "type": "integer",
+          "description": "Месец от годината (1-12)."
+        },
+        "year": {
+          "type": "integer",
+          "description": "Година на кампанията (2025-2035)."
+        },
+        "department": {
+          "type": "string",
+          "description": "Отдел или екип (Рецепция, Ресторант, СПА, Маркетинг и др.).",
+          "maxLength": 80
+        },
+        "eventType": {
+          "type": "string",
+          "description": "Тип на събитието или кампанията.",
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "description": "Заглавие на кампанията, празника или събитието.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "goal": {
+          "type": "string",
+          "description": "Основна маркетингова цел на кампанията.",
+          "maxLength": 600
+        },
+        "contentFormats": {
+          "type": "string",
+          "description": "Планирано съдържание, визии и рекламни формати.",
+          "maxLength": 1000
+        },
+        "attachments": {
+          "type": "array",
+          "description": "Прикачени линкове към файлове и папки в Microsoft OneDrive (до 15 записа: описание, HTTPS линк и незадължителни бележки до 300 символа)."
+        },
+        "audience": {
+          "type": "string",
+          "description": "Целева аудитория или сегмент гости.",
+          "maxLength": 200
+        },
+        "target": {
+          "type": "string",
+          "description": "Обект на кампанията.",
+          "maxLength": 40,
+          "enum": [
+            "",
+            "Комплекс",
+            "Хотел",
+            "Ресторант",
+            "Уелнес"
+          ]
+        },
+        "channels": {
+          "type": "array",
+          "description": "Списък с комуникационни канали (до 10 канала)."
+        },
+        "owner": {
+          "type": "string",
+          "description": "Име на отговорника за кампанията.",
+          "maxLength": 100
+        },
+        "prepStartDate": {
+          "type": "string",
+          "description": "Начална дата за подготовка (YYYY-MM-DD или празен низ).",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        },
+        "launchDate": {
+          "type": "string",
+          "description": "Начална дата на кампанията (YYYY-MM-DD или празен низ).",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        },
+        "campaignEndDate": {
+          "type": "string",
+          "description": "Крайна дата на кампанията (YYYY-MM-DD или празен низ).",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        },
+        "eventDate": {
+          "type": "string",
+          "description": "Начална дата на събитието / празника (YYYY-MM-DD или празен низ).",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        },
+        "eventEndDate": {
+          "type": "string",
+          "description": "Крайна дата на събитието / празника (YYYY-MM-DD или празен низ).",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        },
+        "recurringYearly": {
+          "type": "boolean",
+          "description": "Дали събитието се повтаря автоматично всяка година."
+        },
+        "recurringSeriesId": {
+          "type": "string",
+          "description": "Идентификатор на серията при редактиране на ежегодна кампания за нова година, без да се променят минали периоди.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "budget": {
+          "type": "string",
+          "description": "Планиран рекламен бюджет на кампанията.",
+          "maxLength": 60
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Дали кампанията е отбелязана като изпълнена."
+        },
+        "approved": {
+          "type": "boolean",
+          "description": "Дали кампанията е одобрена."
+        },
+        "status": {
+          "type": "string",
+          "description": "Текущ работен статус на кампанията.",
+          "enum": [
+            "Планира се",
+            "В подготовка",
+            "За одобрение",
+            "Одобрена",
+            "Публикувана",
+            "Отложена",
+            "Отменена"
+          ]
+        },
+        "results": {
+          "type": "string",
+          "description": "Отчетни резултати и метрики след провеждане.",
+          "maxLength": 1000
+        },
+        "notes": {
+          "type": "string",
+          "description": "Вътрешни бележки за екипа.",
+          "maxLength": 1000
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID на потребителя, създал документа.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Сървърна дата и час на създаване."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Сървърна дата и час на последна промяна."
+        }
+      },
+      "required": [
+        "workspaceId",
+        "visibility",
+        "month",
+        "year",
+        "department",
+        "eventType",
+        "title",
+        "goal",
+        "contentFormats",
+        "audience",
+        "channels",
+        "owner",
+        "prepStartDate",
+        "launchDate",
+        "eventDate",
+        "status",
+        "results",
+        "notes",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CampaignVisualization": {
+      "title": "CampaignVisualization",
+      "description": "Запазена Facebook визуализация (макет) към конкретна рекламна кампания с компресирани WebP изображения.",
+      "type": "object",
+      "properties": {
+        "campaignId": {
+          "type": "string",
+          "description": "Идентификатор на родителската кампания.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adType": {
+          "type": "string",
+          "description": "Тип позиция на рекламата във Facebook.",
+          "maxLength": 16,
+          "enum": ["feed", "story"]
+        },
+        "feedFormat": {
+          "type": "string",
+          "description": "Формат за News Feed (една снимка, карусел или видео).",
+          "maxLength": 16,
+          "enum": ["single", "carousel", "video"]
+        },
+        "device": {
+          "type": "string",
+          "description": "Изглед на устройството при преглед.",
+          "maxLength": 16,
+          "enum": ["desktop", "mobile"]
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Тъмен режим на Facebook визуализацията."
+        },
+        "showAllCarousel": {
+          "type": "boolean",
+          "description": "Дали да се показват всички карти от карусела едновременно."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "description": "Пропорция на изображението за единична реклама.",
+          "maxLength": 16,
+          "enum": ["1:1", "4:5", "1.91:1"]
+        },
+        "pageName": {
+          "type": "string",
+          "description": "Име на Facebook страницата.",
+          "maxLength": 100
+        },
+        "pageAvatarUrl": {
+          "type": "string",
+          "description": "Компресирано лого на страницата (WebP data URL или празен низ).",
+          "maxLength": 25000
+        },
+        "sponsoredLabel": {
+          "type": "string",
+          "description": "Етикет под името на страницата (напр. Спонсорирано).",
+          "maxLength": 40
+        },
+        "primaryText": {
+          "type": "string",
+          "description": "Основен рекламен текст над визията.",
+          "maxLength": 1500
+        },
+        "websiteDomain": {
+          "type": "string",
+          "description": "Домейн на уебсайта в долната лента.",
+          "maxLength": 120
+        },
+        "singleImageUrl": {
+          "type": "string",
+          "description": "Компресирана визия за единична реклама / Story или кадър-корица за видео (WebP data URL или празен низ).",
+          "maxLength": 160000
+        },
+        "singlePlanNote": {
+          "type": "string",
+          "description": "Бележка за планиране на визията (когато все още няма качена снимка или видео).",
+          "maxLength": 500
+        },
+        "videoDuration": {
+          "type": "string",
+          "description": "Продължителност на видеото във формат М:СС (напр. 0:18 или празен низ).",
+          "maxLength": 16,
+          "pattern": "^(|\\d{1,2}:\\d{2})$"
+        },
+        "singleHeadline": {
+          "type": "string",
+          "description": "Заглавие на единичната реклама.",
+          "maxLength": 120
+        },
+        "singleDescription": {
+          "type": "string",
+          "description": "Кратко описание на единичната реклама.",
+          "maxLength": 240
+        },
+        "singleCta": {
+          "type": "string",
+          "description": "Бутон за действие (CTA).",
+          "maxLength": 40
+        },
+        "carouselCards": {
+          "type": "array",
+          "description": "Карти за карусел реклама (до 10 карти с компресирани WebP изображения и опционална бележка planNote до 500 символа)."
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Примерен брой харесвания в макета."
+        },
+        "commentsCount": {
+          "type": "integer",
+          "description": "Примерен брой коментари в макета."
+        },
+        "sharesCount": {
+          "type": "integer",
+          "description": "Примерен брой споделяния в макета."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID на потребителя, запазил визуализацията.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Сървърна дата и час на последна промяна."
+        }
+      },
+      "required": [
+        "campaignId",
+        "adType",
+        "feedFormat",
+        "device",
+        "darkMode",
+        "showAllCarousel",
+        "aspectRatio",
+        "pageName",
+        "pageAvatarUrl",
+        "sponsoredLabel",
+        "primaryText",
+        "websiteDomain",
+        "singleImageUrl",
+        "singleHeadline",
+        "singleDescription",
+        "singleCta",
+        "carouselCards",
+        "likesCount",
+        "commentsCount",
+        "sharesCount",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "HotelTask": {
+      "title": "HotelTask",
+      "description": "Оперативна задача в Landmark Creek Hotel & Wellness.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "description": "Идентификатор на работното пространство на хотела.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "description": "Видимост на задачата за екипа.",
+          "enum": ["team", "private"]
+        },
+        "month": {
+          "type": "integer",
+          "description": "Месец от годината (1-12)."
+        },
+        "year": {
+          "type": "integer",
+          "description": "Година на задачата (2025-2035)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Наименование на задачата.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "goal": {
+          "type": "string",
+          "description": "Цел на задачата.",
+          "maxLength": 600
+        },
+        "department": {
+          "type": "string",
+          "description": "Отговорен отдел.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "owner": {
+          "type": "string",
+          "description": "Име на отговорника за задачата.",
+          "maxLength": 100
+        },
+        "taskDate": {
+          "type": "string",
+          "description": "Дата на задачата / влизане в сила (YYYY-MM-DD или празен низ).",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        },
+        "recurringYearly": {
+          "type": "boolean",
+          "description": "Дали задачата се повтаря автоматично всяка година."
+        },
+        "stages": {
+          "type": "array",
+          "description": "Подетапи на задачата със срокове и отметка за изпълнение (до 20 етапа)."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Дали задачата е отбелязана като изпълнена."
+        },
+        "approved": {
+          "type": "boolean",
+          "description": "Дали задачата е одобрена."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Бележки за екипа.",
+          "maxLength": 1000
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID на потребителя, създал задачата.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Сървърна дата и час на създаване."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Сървърна дата и час на последна промяна."
+        }
+      },
+      "required": [
+        "workspaceId",
+        "visibility",
+        "month",
+        "year",
+        "title",
+        "goal",
+        "department",
+        "owner",
+        "taskDate",
+        "notes",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Потребител / служител на Landmark Creek Hotel & Wellness с права и данни за известяване.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "description": "Идентификатор на работното пространство на хотела.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Двете имена на потребителя.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "department": {
+          "type": "string",
+          "description": "Отдел в хотела.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email1": {
+          "type": "string",
+          "description": "Основен имейл за известяване 1.",
+          "maxLength": 200
+        },
+        "email2": {
+          "type": "string",
+          "description": "Допълнителен имейл за известяване 2.",
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "description": "Служебен телефон за връзка.",
+          "maxLength": 40
+        },
+        "username": {
+          "type": "string",
+          "description": "Потребителско име за вход.",
+          "minLength": 2,
+          "maxLength": 60,
+          "pattern": "^[a-zA-Z0-9._@\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Ниво на достъп и права в системата.",
+          "enum": ["Управител", "Мениджър", "Служител"]
+        },
+        "hasPassword": {
+          "type": "boolean",
+          "description": "Указва дали е зададена хеширана парола за логин."
+        },
+        "authUid": {
+          "type": "string",
+          "description": "Firebase Auth UID на профила за вход с потребителско име и парола.",
+          "maxLength": 128
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Дали профилът на служителя е активен (false при напускане / неактивен профил)."
+        },
+        "deactivatedAt": {
+          "type": "string",
+          "description": "Дата на напускане / прехвърляне на задълженията (YYYY-MM-DD или празен низ).",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        },
+        "handedOverToStaffId": {
+          "type": "string",
+          "description": "Идентификатор на служителя, към когото са прехвърлени задълженията.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "handedOverToName": {
+          "type": "string",
+          "description": "Име на служителя, към когото са прехвърлени задълженията.",
+          "maxLength": 120
+        },
+        "mustChangePassword": {
+          "type": "boolean",
+          "description": "Дали служителят има право еднократно да смени временната си парола при първо влизане."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID на потребителя, създал записа.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Сървърна дата и час на създаване."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Сървърна дата и час на последна промяна."
+        }
+      },
+      "required": [
+        "workspaceId",
+        "fullName",
+        "department",
+        "email1",
+        "email2",
+        "phone",
+        "username",
+        "role",
+        "hasPassword",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffDirectoryEntry": {
+      "title": "StaffDirectoryEntry",
+      "description": "Публичен за екипа списък без лични данни (само име, отдел и роля) за избор на отговорник.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "description": "Идентификатор на работното пространство на хотела.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Двете имена на потребителя.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "department": {
+          "type": "string",
+          "description": "Отдел в хотела.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "description": "Ниво на достъп и права в системата.",
+          "enum": ["Управител", "Мениджър", "Служител"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Сървърна дата и час на последна промяна."
+        }
+      },
+      "required": ["workspaceId", "fullName", "department", "role", "updatedAt"]
+    },
+    "StaffCredential": {
+      "title": "StaffCredential",
+      "description": "Изолиран запис със солен PBKDF2-SHA256 хеш на паролата (само за запис, без четене от клиента).",
+      "type": "object",
+      "properties": {
+        "staffId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "pattern": "^[a-zA-Z0-9._@\\-]+$"
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 160,
+          "pattern": "^pbkdf2\\$100000\\$[0-9a-f]{32}\\$[0-9a-f]{64}$"
+        },
+        "algorithm": {
+          "type": "string",
+          "enum": ["PBKDF2-SHA256"]
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["staffId", "username", "passwordHash", "algorithm", "updatedBy", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Изолиран профил на член от екипа на хотела (съдържа лични данни).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["member"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "role", "createdAt", "updatedAt"]
+    },
+    "NotificationSettings": {
+      "title": "NotificationSettings",
+      "description": "Персонални правила за автоматични известия, прочетени и отложени напомняния.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "browserEnabled": {
+          "type": "boolean"
+        },
+        "leadDays": {
+          "type": "array",
+          "description": "Дни предварително за напомняне (до 6 стойности)."
+        },
+        "alertOnPrepStart": {
+          "type": "boolean"
+        },
+        "alertOnLaunch": {
+          "type": "boolean"
+        },
+        "alertOnEventDate": {
+          "type": "boolean"
+        },
+        "alertOnApprovalNeeded": {
+          "type": "boolean"
+        },
+        "alertOnOverdue": {
+          "type": "boolean"
+        },
+        "readAlertIds": {
+          "type": "array",
+          "description": "Идентификатори на прочетени известия (до 200)."
+        },
+        "snoozedUntilMap": {
+          "type": "object",
+          "description": "Отложени известия по ID до конкретен ISO момент (до 100 записа)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "browserEnabled",
+        "leadDays",
+        "alertOnPrepStart",
+        "alertOnLaunch",
+        "alertOnEventDate",
+        "alertOnApprovalNeeded",
+        "alertOnOverdue",
+        "readAlertIds",
+        "snoozedUntilMap",
+        "updatedAt"
+      ]
+    },
+    "RevokedUser": {
+      "title": "RevokedUser",
+      "description": "Маркер за спрян достъп на деактивиран (напуснал) служител по неговия Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "authUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "staffId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "revokedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "revokedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["authUid", "staffId", "revokedBy", "revokedAt"]
+    },
+    "LoginRoute": {
+      "title": "LoginRoute",
+      "description": "Безлично маршрутизиране по SHA-256 хеш на служебното потребителско име към вътрешен идентификатор за вход (позволява смяна на парола и преизползване на служебен телефон).",
+      "type": "object",
+      "properties": {
+        "authEmail": {
+          "type": "string",
+          "description": "Вътрешен непрозрачен идентификатор за Firebase Auth (без лични данни).",
+          "minLength": 10,
+          "maxLength": 120,
+          "pattern": "^acct-[a-z0-9_-]{4,64}@staff\\.landmarkcreek\\.local$"
+        },
+        "staffId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["authEmail", "staffId", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Споделени рекламни кампании на Landmark Creek Hotel & Wellness."
+    },
+    "/campaigns/{campaignId}/visualizations/{vizId}": {
+      "schema": { "$ref": "#/entities/CampaignVisualization" },
+      "description": "Запазена Facebook визуализация към конкретна рекламна кампания (документ 'facebook')."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/HotelTask" },
+      "description": "Оперативни задачи в Landmark Creek Hotel & Wellness."
+    },
+    "/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Потребители и екип на хотела с контакти за известяване и права."
+    },
+    "/staff/{staffId}/credentials/{credId}": {
+      "schema": { "$ref": "#/entities/StaffCredential" },
+      "description": "Изолиран хеш на паролата за логин на потребителя (само за запис)."
+    },
+    "/staffDirectory/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffDirectoryEntry" },
+      "description": "Списък без лични данни (име, отдел, роля) за избор на отговорници от целия екип."
+    },
+    "/revokedUsers/{userId}": {
+      "schema": { "$ref": "#/entities/RevokedUser" },
+      "description": "Списък със спрени достъпи за напуснали служители."
+    },
+    "/loginRoutes/{aliasKey}": {
+      "schema": { "$ref": "#/entities/LoginRoute" },
+      "description": "Маршрутизиране по SHA-256 хеш на служебно потребителско име (телефон) към активния вътрешен Auth профил."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Изолирани профили на потребителите от екипа (PII)."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/NotificationSettings" },
+      "description": "Персонални настройки за автоматични известия на потребителя."
+    }
+  }
+}

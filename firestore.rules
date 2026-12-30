@@ -1,0 +1,762 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net — default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAuthenticatedMember() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.firebase.sign_in_provider == 'password'
+      );
+    }
+
+    function isRevokedUser() {
+      return isSignedIn() && exists(/databases/$(database)/documents/revokedUsers/$(request.auth.uid));
+    }
+
+    function isActiveMember() {
+      return isAuthenticatedMember() && !isRevokedUser();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidAliasKey(id) {
+      return id is string && id.size() == 64 && id.matches('^[0-9a-f]{64}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticatedMember() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'd.vankov@outlook.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() <= 10 && val.matches('^(|\\d{4}-\\d{2}-\\d{2})$');
+    }
+
+    function isValidCampaignStatus(status) {
+      return status is string && status.size() <= 40 && status in [
+        'Планира се',
+        'В подготовка',
+        'За одобрение',
+        'Одобрена',
+        'Публикувана',
+        'Отложена',
+        'Отменена'
+      ];
+    }
+
+    function isValidCampaignTarget(val) {
+      return val is string && val.size() <= 40 && val in [
+        '',
+        'Комплекс',
+        'Хотел',
+        'Ресторант',
+        'Уелнес'
+      ];
+    }
+
+    function isValidChannelsList(channels) {
+      return channels is list
+        && channels.size() <= 10
+        && (channels.size() == 0 || (channels[0] is string && channels[0].size() <= 60));
+    }
+
+    function isValidCampaignAttachments(attachments) {
+      return attachments is list
+        && attachments.size() <= 15
+        && (
+          attachments.size() == 0 || (
+            attachments[0] is map
+            && attachments[0].keys().hasAll(['id', 'description', 'url'])
+            && attachments[0].keys().hasOnly(['id', 'description', 'url', 'notes'])
+            && isValidId(attachments[0].id)
+            && attachments[0].description is string && attachments[0].description.size() >= 1 && attachments[0].description.size() <= 160
+            && attachments[0].url is string && attachments[0].url.size() >= 10 && attachments[0].url.size() <= 1000 && attachments[0].url.matches('^https://[^\\s]+$')
+            && (!('notes' in attachments[0]) || (attachments[0].notes is string && attachments[0].notes.size() <= 300))
+          )
+        );
+    }
+
+    function isValidCampaign(data) {
+      return data.keys().hasAll([
+          'workspaceId', 'visibility', 'month', 'year', 'department', 'eventType',
+          'title', 'goal', 'contentFormats', 'audience', 'channels', 'owner',
+          'prepStartDate', 'launchDate', 'eventDate', 'status', 'results', 'notes',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId', 'visibility', 'month', 'year', 'department', 'eventType',
+          'title', 'goal', 'contentFormats', 'attachments', 'audience', 'target', 'channels', 'owner',
+          'prepStartDate', 'launchDate', 'campaignEndDate', 'eventDate', 'eventEndDate',
+          'recurringYearly', 'recurringSeriesId', 'budget', 'completed', 'approved', 'status', 'results', 'notes',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.workspaceId is string && data.workspaceId == 'landmark-creek' && data.workspaceId.size() <= 64
+        && data.visibility is string && data.visibility in ['team', 'private'] && data.visibility.size() <= 16
+        && data.month is int && data.month >= 1 && data.month <= 12
+        && data.year is int && data.year >= 2025 && data.year <= 2035
+        && data.department is string && data.department.size() <= 80
+        && data.eventType is string && data.eventType.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.goal is string && data.goal.size() <= 600
+        && data.contentFormats is string && data.contentFormats.size() <= 1000
+        && (!('attachments' in data) || isValidCampaignAttachments(data.attachments))
+        && data.audience is string && data.audience.size() <= 200
+        && (!('target' in data) || isValidCampaignTarget(data.target))
+        && isValidChannelsList(data.channels)
+        && data.owner is string && data.owner.size() <= 100
+        && isValidDateString(data.prepStartDate)
+        && isValidDateString(data.launchDate)
+        && (!('campaignEndDate' in data) || isValidDateString(data.campaignEndDate))
+        && isValidDateString(data.eventDate)
+        && (!('eventEndDate' in data) || isValidDateString(data.eventEndDate))
+        && (!('recurringYearly' in data) || data.recurringYearly is bool)
+        && (!('recurringSeriesId' in data) || (data.recurringSeriesId is string && data.recurringSeriesId.size() <= 128 && data.recurringSeriesId.matches('^[a-zA-Z0-9_\\-]*$')))
+        && (!('budget' in data) || (data.budget is string && data.budget.size() <= 60))
+        && (!('completed' in data) || data.completed is bool)
+        && (!('approved' in data) || data.approved is bool)
+        && isValidCampaignStatus(data.status)
+        && data.results is string && data.results.size() <= 1000
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVisualizationImage(val, maxLen) {
+      return val is string
+        && val.size() <= maxLen
+        && (val == '' || (val.size() >= 15 && val[0:11] == 'data:image/'));
+    }
+
+    function isValidVisualizationCards(cards) {
+      return cards is list
+        && cards.size() <= 10
+        && (
+          cards.size() == 0 || (
+            cards[0] is map
+            && cards[0].keys().hasAll(['id', 'imageUrl', 'headline', 'description', 'ctaLabel'])
+            && cards[0].keys().hasOnly(['id', 'imageUrl', 'headline', 'description', 'ctaLabel', 'planNote'])
+            && isValidId(cards[0].id)
+            && isValidVisualizationImage(cards[0].imageUrl, 85000)
+            && cards[0].headline is string && cards[0].headline.size() <= 120
+            && cards[0].description is string && cards[0].description.size() <= 180
+            && cards[0].ctaLabel is string && cards[0].ctaLabel.size() <= 40
+            && (!('planNote' in cards[0]) || (cards[0].planNote is string && cards[0].planNote.size() <= 500))
+          )
+        );
+    }
+
+    function isValidCampaignVisualization(data, campaignId) {
+      return data.keys().hasAll([
+          'campaignId', 'adType', 'feedFormat', 'device', 'darkMode', 'showAllCarousel',
+          'aspectRatio', 'pageName', 'pageAvatarUrl', 'sponsoredLabel', 'primaryText',
+          'websiteDomain', 'singleImageUrl', 'singleHeadline', 'singleDescription',
+          'singleCta', 'carouselCards', 'likesCount', 'commentsCount', 'sharesCount',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'campaignId', 'adType', 'feedFormat', 'device', 'darkMode', 'showAllCarousel',
+          'aspectRatio', 'pageName', 'pageAvatarUrl', 'sponsoredLabel', 'primaryText',
+          'websiteDomain', 'singleImageUrl', 'singlePlanNote', 'videoDuration', 'singleHeadline', 'singleDescription',
+          'singleCta', 'carouselCards', 'likesCount', 'commentsCount', 'sharesCount',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.campaignId is string && data.campaignId == campaignId && isValidId(data.campaignId)
+        && data.adType is string && data.adType.size() <= 16 && data.adType in ['feed', 'story']
+        && data.feedFormat is string && data.feedFormat.size() <= 16 && data.feedFormat in ['single', 'carousel', 'video']
+        && data.device is string && data.device.size() <= 16 && data.device in ['desktop', 'mobile']
+        && data.darkMode is bool
+        && data.showAllCarousel is bool
+        && data.aspectRatio is string && data.aspectRatio.size() <= 16 && data.aspectRatio in ['1:1', '4:5', '1.91:1']
+        && data.pageName is string && data.pageName.size() <= 100
+        && isValidVisualizationImage(data.pageAvatarUrl, 25000)
+        && data.sponsoredLabel is string && data.sponsoredLabel.size() <= 40
+        && data.primaryText is string && data.primaryText.size() <= 1500
+        && data.websiteDomain is string && data.websiteDomain.size() <= 120
+        && isValidVisualizationImage(data.singleImageUrl, 160000)
+        && (!('singlePlanNote' in data) || (data.singlePlanNote is string && data.singlePlanNote.size() <= 500))
+        && (!('videoDuration' in data) || (data.videoDuration is string && data.videoDuration.size() <= 16 && data.videoDuration.matches('^(|\\d{1,2}:\\d{2})$')))
+        && data.singleHeadline is string && data.singleHeadline.size() <= 120
+        && data.singleDescription is string && data.singleDescription.size() <= 240
+        && data.singleCta is string && data.singleCta.size() <= 40
+        && isValidVisualizationCards(data.carouselCards)
+        && data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 1000000
+        && data.commentsCount is int && data.commentsCount >= 0 && data.commentsCount <= 1000000
+        && data.sharesCount is int && data.sharesCount >= 0 && data.sharesCount <= 1000000
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTaskStages(stages) {
+      return stages is list
+        && stages.size() <= 20
+        && (
+          stages.size() == 0 || (
+            stages[0] is map
+            && stages[0].keys().hasAll(['id', 'title', 'dueDate', 'done'])
+            && stages[0].keys().hasOnly(['id', 'title', 'dueDate', 'done'])
+            && isValidId(stages[0].id)
+            && stages[0].title is string && stages[0].title.size() <= 160
+            && isValidDateString(stages[0].dueDate)
+            && stages[0].done is bool
+          )
+        );
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll([
+          'workspaceId', 'visibility', 'month', 'year', 'title', 'goal',
+          'department', 'owner', 'taskDate', 'notes', 'createdBy',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId', 'visibility', 'month', 'year', 'title', 'goal',
+          'department', 'owner', 'taskDate', 'recurringYearly', 'stages',
+          'completed', 'approved', 'notes', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.workspaceId is string && data.workspaceId == 'landmark-creek' && data.workspaceId.size() <= 64
+        && data.visibility is string && data.visibility in ['team', 'private'] && data.visibility.size() <= 16
+        && data.month is int && data.month >= 1 && data.month <= 12
+        && data.year is int && data.year >= 2025 && data.year <= 2035
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.goal is string && data.goal.size() <= 600
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.owner is string && data.owner.size() <= 100
+        && isValidDateString(data.taskDate)
+        && (!('recurringYearly' in data) || data.recurringYearly is bool)
+        && (!('stages' in data) || isValidTaskStages(data.stages))
+        && (!('completed' in data) || data.completed is bool)
+        && (!('approved' in data) || data.approved is bool)
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffRole(role) {
+      return role is string && role.size() <= 30 && role in [
+        'Управител',
+        'Мениджър',
+        'Служител'
+      ];
+    }
+
+    function isValidStaffMember(data) {
+      return data.keys().hasAll([
+          'workspaceId', 'fullName', 'department', 'email1', 'email2',
+          'phone', 'username', 'role', 'hasPassword', 'createdBy',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId', 'fullName', 'department', 'email1', 'email2',
+          'phone', 'username', 'role', 'hasPassword', 'authUid',
+          'isActive', 'deactivatedAt', 'handedOverToStaffId', 'handedOverToName',
+          'mustChangePassword',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.workspaceId is string && data.workspaceId == 'landmark-creek' && data.workspaceId.size() <= 64
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.email1 is string && data.email1.size() <= 200
+        && data.email2 is string && data.email2.size() <= 200
+        && data.phone is string && data.phone.size() <= 40
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 60 && data.username.matches('^[a-zA-Z0-9._@\\-]+$')
+        && isValidStaffRole(data.role)
+        && data.hasPassword is bool
+        && (!('authUid' in data) || (data.authUid is string && data.authUid.size() <= 128))
+        && (!('isActive' in data) || data.isActive is bool)
+        && (!('deactivatedAt' in data) || isValidDateString(data.deactivatedAt))
+        && (!('handedOverToStaffId' in data) || (data.handedOverToStaffId is string && data.handedOverToStaffId.size() <= 128 && data.handedOverToStaffId.matches('^[a-zA-Z0-9_\\-]*$')))
+        && (!('handedOverToName' in data) || (data.handedOverToName is string && data.handedOverToName.size() <= 120))
+        && (!('mustChangePassword' in data) || data.mustChangePassword is bool)
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRevokedUser(data, userId) {
+      return data.keys().hasAll(['authUid', 'staffId', 'revokedBy', 'revokedAt'])
+        && data.keys().hasOnly(['authUid', 'staffId', 'revokedBy', 'revokedAt'])
+        && data.authUid is string && data.authUid == userId && data.authUid.size() >= 1 && data.authUid.size() <= 128
+        && data.staffId is string && isValidId(data.staffId)
+        && data.revokedBy is string && data.revokedBy == request.auth.uid && data.revokedBy.size() <= 128
+        && data.revokedAt is timestamp;
+    }
+
+    function isValidLoginRoute(data) {
+      return data.keys().hasAll(['authEmail', 'staffId', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['authEmail', 'staffId', 'updatedBy', 'updatedAt'])
+        && data.authEmail is string && data.authEmail.size() >= 10 && data.authEmail.size() <= 120
+        && data.authEmail.matches('^acct-[a-z0-9_\\-]{4,64}@staff\\.landmarkcreek\\.local$')
+        && data.staffId is string && isValidId(data.staffId)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffDirectoryEntry(data) {
+      return data.keys().hasAll(['workspaceId', 'fullName', 'department', 'role', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'fullName', 'department', 'role', 'updatedAt'])
+        && data.workspaceId is string && data.workspaceId == 'landmark-creek' && data.workspaceId.size() <= 64
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && isValidStaffRole(data.role)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffCredential(data, staffId) {
+      return data.keys().hasAll(['staffId', 'username', 'passwordHash', 'algorithm', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['staffId', 'username', 'passwordHash', 'algorithm', 'updatedBy', 'updatedAt'])
+        && data.staffId is string && data.staffId == staffId && data.staffId.size() <= 128
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 60 && data.username.matches('^[a-zA-Z0-9._@\\-]+$')
+        && data.passwordHash is string && data.passwordHash.size() >= 20 && data.passwordHash.size() <= 160 && data.passwordHash.matches('^pbkdf2\\$100000\\$[0-9a-f]{32}\\$[0-9a-f]{64}$')
+        && data.algorithm is string && data.algorithm == 'PBKDF2-SHA256' && data.algorithm.size() <= 32
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 200
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.role is string && data.role == 'member' && data.role.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationSettings(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'browserEnabled', 'leadDays', 'alertOnPrepStart',
+          'alertOnLaunch', 'alertOnEventDate', 'alertOnApprovalNeeded',
+          'alertOnOverdue', 'readAlertIds', 'snoozedUntilMap', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'browserEnabled', 'leadDays', 'alertOnPrepStart',
+          'alertOnLaunch', 'alertOnEventDate', 'alertOnApprovalNeeded',
+          'alertOnOverdue', 'readAlertIds', 'snoozedUntilMap', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId.size() <= 128
+        && data.browserEnabled is bool
+        && data.leadDays is list && data.leadDays.size() <= 6 && (data.leadDays.size() == 0 || data.leadDays[0] is int)
+        && data.alertOnPrepStart is bool
+        && data.alertOnLaunch is bool
+        && data.alertOnEventDate is bool
+        && data.alertOnApprovalNeeded is bool
+        && data.alertOnOverdue is bool
+        && data.readAlertIds is list && data.readAlertIds.size() <= 200 && (data.readAlertIds.size() == 0 || (data.readAlertIds[0] is string && data.readAlertIds[0].size() <= 160))
+        && data.snoozedUntilMap is map && data.snoozedUntilMap.keys().size() <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    // Admin registry (read-only from client; managed server/console side)
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // Shared Hotel Advertising Campaigns
+    match /campaigns/{campaignId} {
+      allow get: if isActiveMember()
+        && isValidId(campaignId)
+        && (isAdmin() || existing().createdBy == request.auth.uid || existing().visibility == 'team');
+
+      allow list: if isAuthenticatedMember()
+        && (resource.data.visibility == 'team' || resource.data.createdBy == request.auth.uid);
+
+      allow create: if isActiveMember()
+        && isValidId(campaignId)
+        && isValidCampaign(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isActiveMember()
+        && isValidId(campaignId)
+        && isValidCampaign(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status != 'Отменена' &&
+            (existing().visibility == 'team' || existing().createdBy == request.auth.uid) && (
+              // Action 1: Update workflow status
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+              // Action 2: Record campaign results or notes
+              incoming().diff(existing()).affectedKeys().hasOnly(['results', 'notes', 'updatedAt']) ||
+              // Action 3: Update full campaign schedule details
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'visibility', 'month', 'year', 'department', 'eventType', 'title',
+                'goal', 'contentFormats', 'attachments', 'audience', 'target', 'channels', 'owner',
+                'prepStartDate', 'launchDate', 'campaignEndDate', 'eventDate', 'eventEndDate',
+                'recurringYearly', 'recurringSeriesId', 'budget', 'completed', 'approved', 'status', 'results', 'notes', 'updatedAt'
+              ])
+            )
+          )
+        );
+
+      allow delete: if isActiveMember()
+        && isValidId(campaignId)
+        && (isAdmin() || existing().createdBy == request.auth.uid);
+
+      // Per-campaign Facebook Ad Visualization (Master Gate relational sync to parent campaign)
+      match /visualizations/{vizId} {
+        allow get: if isActiveMember()
+          && isValidId(campaignId)
+          && isValidId(vizId)
+          && vizId == 'facebook'
+          && exists(/databases/$(database)/documents/campaigns/$(campaignId))
+          && (
+            isAdmin() ||
+            get(/databases/$(database)/documents/campaigns/$(campaignId)).data.createdBy == request.auth.uid ||
+            get(/databases/$(database)/documents/campaigns/$(campaignId)).data.visibility == 'team'
+          );
+
+        allow list: if false;
+
+        allow create: if isActiveMember()
+          && isValidId(campaignId)
+          && isValidId(vizId)
+          && vizId == 'facebook'
+          && isValidCampaignVisualization(incoming(), campaignId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/campaigns/$(campaignId))
+          && (
+            isAdmin() ||
+            (
+              get(/databases/$(database)/documents/campaigns/$(campaignId)).data.status != 'Отменена' &&
+              (
+                get(/databases/$(database)/documents/campaigns/$(campaignId)).data.visibility == 'team' ||
+                get(/databases/$(database)/documents/campaigns/$(campaignId)).data.createdBy == request.auth.uid
+              )
+            )
+          );
+
+        allow update: if isActiveMember()
+          && isValidId(campaignId)
+          && isValidId(vizId)
+          && vizId == 'facebook'
+          && isValidCampaignVisualization(incoming(), campaignId)
+          && incoming().campaignId == existing().campaignId
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/campaigns/$(campaignId))
+          && (
+            isAdmin() ||
+            (
+              get(/databases/$(database)/documents/campaigns/$(campaignId)).data.status != 'Отменена' &&
+              (
+                get(/databases/$(database)/documents/campaigns/$(campaignId)).data.visibility == 'team' ||
+                get(/databases/$(database)/documents/campaigns/$(campaignId)).data.createdBy == request.auth.uid
+              ) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'adType', 'feedFormat', 'device', 'darkMode', 'showAllCarousel', 'aspectRatio',
+                'pageName', 'pageAvatarUrl', 'sponsoredLabel', 'primaryText', 'websiteDomain',
+                'singleImageUrl', 'singlePlanNote', 'videoDuration', 'singleHeadline', 'singleDescription', 'singleCta',
+                'carouselCards', 'likesCount', 'commentsCount', 'sharesCount',
+                'updatedBy', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isActiveMember()
+          && isValidId(campaignId)
+          && isValidId(vizId)
+          && vizId == 'facebook'
+          && exists(/databases/$(database)/documents/campaigns/$(campaignId))
+          && (
+            isAdmin() ||
+            get(/databases/$(database)/documents/campaigns/$(campaignId)).data.createdBy == request.auth.uid ||
+            (
+              get(/databases/$(database)/documents/campaigns/$(campaignId)).data.visibility == 'team' &&
+              get(/databases/$(database)/documents/campaigns/$(campaignId)).data.status != 'Отменена'
+            )
+          );
+      }
+    }
+
+    // Shared Hotel Operational Tasks
+    match /tasks/{taskId} {
+      allow get: if isActiveMember()
+        && isValidId(taskId)
+        && (isAdmin() || existing().createdBy == request.auth.uid || existing().visibility == 'team');
+
+      allow list: if isAuthenticatedMember()
+        && (resource.data.visibility == 'team' || resource.data.createdBy == request.auth.uid);
+
+      allow create: if isActiveMember()
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isActiveMember()
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            (existing().visibility == 'team' || existing().createdBy == request.auth.uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'visibility', 'month', 'year', 'title', 'goal',
+              'department', 'owner', 'taskDate', 'recurringYearly', 'stages',
+              'completed', 'approved', 'notes', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isActiveMember()
+        && isValidId(taskId)
+        && (isAdmin() || existing().createdBy == request.auth.uid);
+    }
+
+    // Hotel Staff Directory (PII restricted to verified admin, record creator, or the staff member's own profile)
+    match /staff/{staffId} {
+      allow get: if isAuthenticatedMember()
+        && isValidId(staffId)
+        && (
+          isAdmin() ||
+          existing().createdBy == request.auth.uid ||
+          ('authUid' in existing() && existing().authUid == request.auth.uid)
+        );
+
+      allow list: if (isVerifiedUser() && request.auth.token.email == 'd.vankov@outlook.com')
+        || (
+          isAuthenticatedMember() && (
+            resource.data.createdBy == request.auth.uid ||
+            resource.data.authUid == request.auth.uid
+          )
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(staffId)
+        && isValidStaffMember(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAuthenticatedMember()
+        && isValidId(staffId)
+        && isValidStaffMember(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1 (Admin / Creator): Full staff management
+          (
+            isVerifiedUser()
+            && (isAdmin() || existing().createdBy == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'department', 'email1', 'email2', 'phone',
+              'username', 'role', 'hasPassword', 'authUid',
+              'isActive', 'deactivatedAt', 'handedOverToStaffId', 'handedOverToName',
+              'mustChangePassword', 'updatedAt'
+            ])
+          ) ||
+          // Action 2 (Self one-time password change completion on first login)
+          (
+            isActiveMember()
+            && 'authUid' in existing()
+            && existing().authUid == request.auth.uid
+            && (!('isActive' in existing()) || existing().isActive == true)
+            && ('mustChangePassword' in existing() && existing().mustChangePassword == true)
+            && incoming().mustChangePassword == false
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'mustChangePassword', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(staffId)
+        && (isAdmin() || existing().createdBy == request.auth.uid);
+
+      // Isolated write-only salted PBKDF2-SHA256 credential hashes (never readable by client)
+      match /credentials/{credId} {
+        allow get, list: if false;
+
+        allow create, update: if isVerifiedUser()
+          && isValidId(staffId)
+          && isValidId(credId)
+          && credId == 'login'
+          && isValidStaffCredential(incoming(), staffId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/staff/$(staffId))
+          && (isAdmin() || get(/databases/$(database)/documents/staff/$(staffId)).data.createdBy == request.auth.uid);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(staffId)
+          && isValidId(credId)
+          && credId == 'login'
+          && (
+            isAdmin() ||
+            (
+              exists(/databases/$(database)/documents/staff/$(staffId))
+              && get(/databases/$(database)/documents/staff/$(staffId)).data.createdBy == request.auth.uid
+            )
+          );
+      }
+    }
+
+    // Revoked Users Registry (blocks access for departed staff accounts)
+    match /revokedUsers/{userId} {
+      allow get: if isAuthenticatedMember()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin());
+
+      allow list: if false;
+
+      allow create, update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidRevokedUser(incoming(), userId)
+        && incoming().revokedAt == request.time
+        && exists(/databases/$(database)/documents/staff/$(incoming().staffId))
+        && (isAdmin() || get(/databases/$(database)/documents/staff/$(incoming().staffId)).data.createdBy == request.auth.uid);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && (isAdmin() || existing().revokedBy == request.auth.uid);
+    }
+
+    // Non-PII Hashed Login Alias Routing (single-doc SHA-256 lookup for password rotation & shared phone reuse; never listable)
+    match /loginRoutes/{aliasKey} {
+      allow get: if isValidAliasKey(aliasKey);
+
+      allow list: if false;
+
+      allow create, update: if isVerifiedUser()
+        && isValidAliasKey(aliasKey)
+        && isValidLoginRoute(incoming())
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/staff/$(incoming().staffId))
+        && (isAdmin() || get(/databases/$(database)/documents/staff/$(incoming().staffId)).data.createdBy == request.auth.uid);
+
+      allow delete: if isVerifiedUser()
+        && isValidAliasKey(aliasKey)
+        && (isAdmin() || existing().updatedBy == request.auth.uid);
+    }
+
+    // Non-PII Team Owner Directory (names/departments/roles only; safe for all signed-in team members)
+    match /staffDirectory/{staffId} {
+      allow get: if isActiveMember()
+        && isValidId(staffId)
+        && existing().workspaceId == 'landmark-creek';
+
+      allow list: if isAuthenticatedMember()
+        && resource.data.workspaceId == 'landmark-creek';
+
+      allow create, update: if isVerifiedUser()
+        && isValidId(staffId)
+        && isValidStaffDirectoryEntry(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            exists(/databases/$(database)/documents/staff/$(staffId))
+            && get(/databases/$(database)/documents/staff/$(staffId)).data.createdBy == request.auth.uid
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(staffId)
+        && (
+          isAdmin() ||
+          (
+            exists(/databases/$(database)/documents/staff/$(staffId))
+            && get(/databases/$(database)/documents/staff/$(staffId)).data.createdBy == request.auth.uid
+          )
+        );
+    }
+
+    // Isolated User Profiles (PII protected)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().role == existing().role
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Personal Notification Settings (Master Gate relational sync to parent user doc)
+      match /settings/{settingId} {
+        allow get: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+        allow list: if false;
+
+        allow create: if isValidId(userId)
+          && isValidId(settingId)
+          && settingId == 'notifications'
+          && isOwner(userId)
+          && isValidNotificationSettings(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(settingId)
+          && settingId == 'notifications'
+          && isOwner(userId)
+          && isValidNotificationSettings(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'browserEnabled', 'leadDays', 'alertOnPrepStart', 'alertOnLaunch',
+            'alertOnEventDate', 'alertOnApprovalNeeded', 'alertOnOverdue',
+            'readAlertIds', 'snoozedUntilMap', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+      }
+    }
+  }
+}
